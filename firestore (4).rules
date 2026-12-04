@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A lecturer is anyone signed in whose email is a document ID
+    // in the "lecturers" collection (lowercase email).
+    function isLecturer() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/lecturers/$(request.auth.token.email));
+    }
+
+    // Nobody can read or change the lecturer list from the website.
+    match /lecturers/{email} {
+      allow read, write: if false;
+    }
+
+    match /attendance/{id} {
+      // Students can ADD one record per class per day, but cannot read, edit or delete.
+      // The document ID is "date_phone_courseKey", so the same phone cannot sign
+      // twice for the same class on the same day.
+      allow create: if request.resource.data.keys().hasOnly(
+            ['name', 'phone', 'phoneKey', 'level', 'programme', 'courseCode', 'courseKey',
+             'courseTitle', 'lecturer', 'venue', 'date', 'createdAt'])
+        && request.resource.data.keys().hasAll(
+            ['name', 'phone', 'phoneKey', 'level', 'programme', 'courseCode', 'courseKey',
+             'courseTitle', 'lecturer', 'venue', 'date', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() >= 7 && request.resource.data.phone.size() <= 20
+        && request.resource.data.phoneKey is string
+        && request.resource.data.level == '400'
+        && request.resource.data.programme is string
+        && request.resource.data.programme.size() > 0 && request.resource.data.programme.size() <= 100
+        && request.resource.data.courseCode is string
+        && request.resource.data.courseCode.size() > 0 && request.resource.data.courseCode.size() <= 20
+        && request.resource.data.courseKey is string
+        && request.resource.data.courseKey.size() > 0 && request.resource.data.courseKey.size() <= 20
+        && request.resource.data.courseTitle is string
+        && request.resource.data.courseTitle.size() > 0 && request.resource.data.courseTitle.size() <= 200
+        && request.resource.data.lecturer is string && request.resource.data.lecturer.size() <= 200
+        && request.resource.data.venue is string && request.resource.data.venue.size() <= 60
+        && request.resource.data.date is string
+        && request.resource.data.date.size() == 10
+        && request.resource.data.createdAt == request.time
+        && id == request.resource.data.date + '_' + request.resource.data.phoneKey + '_' + request.resource.data.courseKey;
+
+      // Only approved lecturers can read the list.
+      allow read: if isLecturer();
+
+      allow update, delete: if false;
+    }
+  }
+}

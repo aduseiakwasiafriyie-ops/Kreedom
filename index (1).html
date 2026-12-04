@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Register – Level 400</title>
+<style>
+  :root { --bg:#f3f5fa; --card:#fff; --text:#1f2937; --muted:#6b7280; --primary:#2563eb; --primary-dark:#1d4ed8; --border:#d1d5db; --soft:#eff4ff; --ok:#16a34a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+  header { background: linear-gradient(135deg, var(--primary), #7c3aed); color:#fff; padding:28px 16px 40px; text-align:center; }
+  header h1 { margin:0 0 4px; font-size:1.7rem; }
+  header p { margin:0; opacity:.92; }
+  header .sub { font-size:.9rem; margin-top:2px; opacity:.85; }
+  main { max-width:680px; margin:-22px auto 40px; padding:0 16px; }
+  .card { background:var(--card); border-radius:14px; padding:22px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
+  .card h2 { margin:0 0 16px; font-size:1.2rem; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:600px) { .grid { grid-template-columns:1fr; } }
+  .field { margin-bottom:16px; }
+  label.lbl { display:block; font-weight:600; font-size:.9rem; margin-bottom:6px; }
+  input[type=text], input[type=tel], select, input[readonly] { width:100%; padding:11px 12px; font-size:1rem; border:1px solid var(--border); border-radius:8px; background:#fff; color:var(--text); }
+  input[readonly] { background:#f3f4f6; color:var(--muted); }
+  input:focus, select:focus { outline:2px solid var(--primary); border-color:var(--primary); }
+  .hint { color:var(--muted); font-size:.85rem; margin:6px 0 0; }
+  .classes-title { font-weight:600; font-size:.9rem; margin:4px 0 8px; display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .classes-title small { color:var(--muted); font-weight:400; }
+  .classes { display:grid; gap:10px; margin-bottom:6px; }
+  .empty { border:1px dashed var(--border); border-radius:10px; padding:16px; text-align:center; color:var(--muted); font-size:.95rem; }
+  .cc { position:relative; display:block; cursor:pointer; }
+  .cc input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+  .cc-body { display:block; border:1.5px solid var(--border); border-radius:10px; padding:12px 14px 12px 44px; background:#fff; position:relative; transition:border-color .12s, background .12s; }
+  .cc-body::before { content:""; position:absolute; left:14px; top:15px; width:18px; height:18px; border-radius:50%; border:2px solid var(--border); background:#fff; }
+  .cc input:checked + .cc-body { border-color:var(--primary); background:var(--soft); }
+  .cc input:checked + .cc-body::before { border-color:var(--primary); background:radial-gradient(var(--primary) 0 45%, #fff 50%); }
+  .cc input:focus-visible + .cc-body { outline:2px solid var(--primary); outline-offset:2px; }
+  .cc-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .cc-code { font-weight:700; }
+  .badge { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; background:#dcfce7; color:#166534; padding:1px 8px; border-radius:99px; }
+  .badge.proj { background:#fef3c7; color:#92400e; }
+  .cc-title { display:block; margin:1px 0 6px; }
+  .cc-meta { display:block; color:var(--muted); font-size:.9rem; }
+  .cc-meta b { color:var(--text); font-weight:600; }
+  button { cursor:pointer; border:none; border-radius:8px; padding:11px 18px; font-size:1rem; font-weight:600; }
+  .btn-primary { background:var(--primary); color:#fff; width:100%; margin-top:14px; }
+  .btn-primary:hover { background:var(--primary-dark); }
+  .btn-primary:disabled { opacity:.6; cursor:not-allowed; }
+  .message { margin-top:14px; padding:10px 12px; border-radius:8px; font-size:.95rem; display:none; }
+  .message.ok { display:block; background:#dcfce7; color:#166534; }
+  .message.err { display:block; background:#fee2e2; color:#991b1b; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; padding-bottom:30px; }
+  footer a { color:var(--primary); font-weight:600; text-decoration:none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📋 Attendance Register</h1>
+  <p id="today"></p>
+  <p class="sub" id="sem"></p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Mark your attendance</h2>
+    <form id="form" novalidate>
+      <div class="grid">
+        <div class="field">
+          <label class="lbl" for="name">Full Name</label>
+          <input id="name" type="text" maxlength="100" placeholder="e.g. Kwame Mensah" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label class="lbl" for="phone">Telephone</label>
+          <input id="phone" type="tel" maxlength="20" placeholder="e.g. 0241234567" autocomplete="tel" required>
+        </div>
+        <div class="field">
+          <label class="lbl" for="level">Level</label>
+          <input id="level" type="text" value="400" readonly>
+        </div>
+        <div class="field">
+          <label class="lbl" for="programme">Course of study</label>
+          <select id="programme" required>
+            <option value="">Select your programme</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="classBlock" hidden>
+        <div class="classes-title">Select the class you are attending <small id="classCount"></small></div>
+        <div id="classes" class="classes" role="radiogroup" aria-label="Class"></div>
+      </div>
+
+      <button type="submit" id="submitBtn" class="btn-primary">Submit Attendance</button>
+      <div id="msg" class="message" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+</main>
+
+<footer><a href="lecturer.html">Lecturer login</a></footer>
+
+<script type="module">
+  import { db, configured } from "./firebase-config.js";
+  import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { COURSES, LEVEL, SEMESTER } from "./courses.js";
+
+  const $ = (id) => document.getElementById(id);
+  const form = $("form"), msg = $("msg"), btn = $("submitBtn");
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const todayName = DAYS[new Date().getDay()];
+  let shown = [];   // courses currently listed
+
+  $("today").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  $("sem").textContent = `Level ${LEVEL} · ${SEMESTER}`;
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function showMsg(text, ok) { msg.textContent = text; msg.className = "message " + (ok ? "ok" : "err"); }
+  function clearMsg() { msg.className = "message"; }
+
+  function localDay() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function t12(hhmm) {
+    let [h, m] = hhmm.split(":").map(Number);
+    const ap = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${h}:${String(m).padStart(2, "0")} ${ap}`;
+  }
+  const dayLabel = (days) => days.length === 1 ? days[0] : days.map((d) => d.slice(0, 3)).join(", ");
+  const isToday = (c) => c.sessions.some((s) => s.days.includes(todayName));
+  const todaySession = (c) => c.sessions.find((s) => s.days.includes(todayName)) || c.sessions[0];
+
+  /* ---- remembered details (optional convenience) ---- */
+  const store = {
+    get(k) { try { return localStorage.getItem("att_" + k) || ""; } catch (e) { return ""; } },
+    set(k, v) { try { localStorage.setItem("att_" + k, v); } catch (e) {} }
+  };
+
+  /* ---- programme list ---- */
+  const programmes = Object.keys(COURSES).sort();
+  $("programme").innerHTML = '<option value="">Select your programme</option>' +
+    programmes.map((p) => `<option>${esc(p)}</option>`).join("");
+
+  function renderClasses() {
+    const prog = $("programme").value;
+    const block = $("classBlock");
+    if (!prog) { block.hidden = true; shown = []; return; }
+    block.hidden = false;
+    shown = (COURSES[prog] || []).slice().sort((a, b) => (isToday(b) ? 1 : 0) - (isToday(a) ? 1 : 0));
+    $("classCount").textContent = `${shown.length} course${shown.length === 1 ? "" : "s"} · today is ${todayName}`;
+    if (!shown.length) {
+      $("classes").innerHTML = '<div class="empty">No Level 400 classes are listed for this programme.</div>';
+      return;
+    }
+    $("classes").innerHTML = shown.map((c, i) => {
+      const sess = c.project
+        ? '<span class="cc-meta"><b>Project / internship</b> – no fixed class time or venue</span>'
+        : c.sessions.map((s) =>
+            `<span class="cc-meta"><b>${esc(dayLabel(s.days))}</b> · ${t12(s.start)} – ${t12(s.end)}` +
+            (s.venue ? ` · 📍 ${esc(s.venue)}` : "") + "</span>").join("");
+      const badge = c.project ? '<span class="badge proj">Project</span>'
+        : isToday(c) ? '<span class="badge">Today</span>' : "";
+      return `<label class="cc"><input type="radio" name="cls" value="${i}">` +
+        `<span class="cc-body"><span class="cc-top"><span class="cc-code">${esc(c.code)}</span>${badge}</span>` +
+        `<span class="cc-title">${esc(c.title)}</span>${sess}` +
+        (c.lecturer ? `<span class="cc-meta">👤 ${esc(c.lecturer)}</span>` : "") + "</span></label>";
+    }).join("");
+  }
+  $("programme").addEventListener("change", () => { clearMsg(); renderClasses(); store.set("programme", $("programme").value); });
+
+  // restore remembered details
+  $("name").value = store.get("name");
+  $("phone").value = store.get("phone");
+  const savedProg = store.get("programme");
+  if (programmes.includes(savedProg)) { $("programme").value = savedProg; renderClasses(); }
+
+  if (!configured) {
+    showMsg("Setup needed: paste your Firebase config into firebase-config.js (see README.md).", false);
+    btn.disabled = true;
+  }
+
+  /* ---- submit ---- */
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("name").value.trim();
+    const phone = $("phone").value.trim();
+    const programme = $("programme").value;
+    const picked = form.querySelector('input[name="cls"]:checked');
+
+    if (!name || !phone || !programme) { showMsg("Please fill in your name, telephone and programme.", false); return; }
+    if (!/^[+\d][\d\s\-]{6,18}$/.test(phone)) { showMsg("Please enter a valid telephone number.", false); return; }
+    if (!picked) { showMsg("Please select the class you are attending.", false); return; }
+
+    const c = shown[Number(picked.value)];
+    const sess = todaySession(c);
+    const phoneKey = phone.replace(/\D/g, "");
+    const date = localDay();
+
+    btn.disabled = true;
+    btn.textContent = "Submitting…";
+    try {
+      await setDoc(doc(db, "attendance", `${date}_${phoneKey}_${c.key}`), {
+        name, phone, phoneKey, level: LEVEL, programme,
+        courseCode: c.code, courseKey: c.key, courseTitle: c.title,
+        lecturer: c.lecturer || "", venue: (sess && sess.venue) || "",
+        date, createdAt: serverTimestamp()
+      });
+      store.set("name", name); store.set("phone", phone); store.set("programme", programme);
+      picked.checked = false;
+      showMsg(`Attendance recorded for ${c.code} – ${c.title}. Thank you, ${name}!`, true);
+    } catch (err) {
+      if (err && err.code === "permission-denied") {
+        showMsg("You have already signed in for this class today (or the entry was not accepted).", false);
+      } else {
+        showMsg("Could not submit. Check your internet connection and try again.", false);
+      }
+    } finally {
+      btn.disabled = !configured;
+      btn.textContent = "Submit Attendance";
+    }
+  });
+</script>
+</body>
+</html>
